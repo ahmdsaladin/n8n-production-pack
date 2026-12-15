@@ -28,10 +28,10 @@
   <p class="lede"><a href="https://github.com/ahmdsaladin/n8n-production-pack">Repository and install steps</a></p>
 
   <h2>The graphs</h2>
-  <figure><img src="img/01-error-alert.png" alt="01 · Error alert workflow: nodes and connections" loading="lazy"><figcaption>01 · Error alert</figcaption></figure><figure><img src="img/02-workflow-backup.png" alt="02 · Nightly backup workflow: nodes and connections" loading="lazy"><figcaption>02 · Nightly backup</figcaption></figure><figure><img src="img/03-daily-digest.png" alt="03 · Daily digest workflow: nodes and connections" loading="lazy"><figcaption>03 · Daily digest</figcaption></figure>
+  <figure><img src="img/01-error-alert.png" alt="01 · Error alert workflow: nodes and connections" loading="lazy"><figcaption>01-error-alert.json</figcaption></figure><figure><img src="img/02-workflow-backup.png" alt="02 · Nightly backup workflow: nodes and connections" loading="lazy"><figcaption>02-workflow-backup.json</figcaption></figure><figure><img src="img/03-daily-digest.png" alt="03 · Daily digest workflow: nodes and connections" loading="lazy"><figcaption>03-daily-digest.json</figcaption></figure>
 
   <h2>What arrives when something fails</h2>
-  <div class="msg">🔴 Invoice sync failed
+  <div class="msg">[FAILED] Invoice sync
 node: Parse PDF
 execution: 48213
 time: 2026-12-15T03:14:07.221Z
@@ -39,7 +39,7 @@ time: 2026-12-15T03:14:07.221Z
 ENOENT: no such file or directory, open &#x27;/data/inbox/2026-12.pdf&#x27;</div>
 
   <h2>What arrives the next morning, only if the day was not clean</h2>
-  <div class="msg alt">⚠️ 3 failed executions in the last 24h
+  <div class="msg alt">[WARNING] 3 failed executions in the last 24h
 • Invoice sync — 2
 • CRM lead router — 1</div>
 

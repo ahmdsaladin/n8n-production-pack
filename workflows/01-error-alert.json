@@ -43,7 +43,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Build one short, readable alert. Keep it under Telegram's 4096 characters.\nconst e = $json.execution || {};\nconst w = $json.workflow || {};\nconst last = e.error || {};\nconst node = last.node || {};\nconst chatId = $json.telegramChatId || '';\nconst lines = [\n  '🔴 ' + (w.name || 'workflow') + ' failed',\n  'node: ' + (node.name || 'unknown'),\n  'execution: ' + (e.id || 'n/a'),\n  'time: ' + new Date().toISOString(),\n  '',\n  (last.message || 'no message')\n];\nreturn [{ json: { text: lines.join('\\n').slice(0, 3900), chatId, workflow: w.name || '', node: node.name || '', executionId: e.id || null } }];"
+        "jsCode": "// Build one short, readable alert. Keep it under Telegram's 4096 characters.\nconst e = $json.execution || {};\nconst w = $json.workflow || {};\nconst last = e.error || {};\nconst node = last.node || {};\nconst chatId = $json.telegramChatId || '';\nconst lines = [\n  '[FAILED] ' + (w.name || 'workflow'),\n  'node: ' + (node.name || 'unknown'),\n  'execution: ' + (e.id || 'n/a'),\n  'time: ' + new Date().toISOString(),\n  '',\n  (last.message || 'no message')\n];\nreturn [{ json: { text: lines.join('\\n').slice(0, 3900), chatId, workflow: w.name || '', node: node.name || '', executionId: e.id || null } }];"
       },
       "id": "739c7c63-1e97-586b-b79b-f22fc2a9af62",
       "name": "Build alert",
