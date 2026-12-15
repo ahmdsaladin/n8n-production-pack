@@ -1,0 +1,12 @@
+{
+  "name": "n8n-production-pack",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Three n8n workflows that make an instance survivable: error alerts, nightly backups, a daily digest.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "validate": "node scripts/validate.mjs"
+  },
+  "license": "MIT"
+}

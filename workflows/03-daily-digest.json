@@ -1,0 +1,163 @@
+{
+  "name": "03 · Daily execution digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      },
+      "id": "1bb7140c-6c26-5c1c-86c2-4549ff6b3f37",
+      "name": "Every morning at 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "notes": "Morning digest. Set the instance URL and chat id in the Config node, then connect the API and Telegram credentials.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e90a2ca4-5c89-5cd5-b08c-8ea6b6f5b316",
+              "name": "baseUrl",
+              "value": "REPLACE_WITH_YOUR_N8N_URL",
+              "type": "string"
+            },
+            {
+              "id": "6b5167ce-06a8-536e-b375-2483b7bc0a9e",
+              "name": "telegramChatId",
+              "value": "REPLACE_WITH_TELEGRAM_CHAT_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00f48b18-2d2d-5c69-9c45-6702cc932aff",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "notes": "Set the instance base URL (no trailing slash) and the Telegram chat id. No environment variables needed.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.baseUrl }}/api/v1/executions?status=error&limit=100",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "c0228d33-3e02-521b-9de5-bf4f5a5df183",
+      "name": "Failed executions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "notes": "Connect the n8n API header credential (X-N8N-API-KEY).",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// One line per failed workflow, newest first, nothing if the day was clean.\nconst config = $('Config').first().json;\nconst body = $input.first().json;\nconst rows = Array.isArray(body.data) ? body.data : [];\nconst since = Date.now() - 24 * 60 * 60 * 1000;\nconst recent = rows.filter((r) => new Date(r.startedAt || r.createdAt || 0).getTime() >= since);\nconst byWorkflow = new Map();\nfor (const r of recent) {\n  const key = r.workflowName || r.workflowId || 'unknown';\n  byWorkflow.set(key, (byWorkflow.get(key) || 0) + 1);\n}\nif (!recent.length) return [];\nconst lines = ['⚠️ ' + recent.length + ' failed executions in the last 24h'];\nfor (const [name, count] of byWorkflow) lines.push('• ' + name + ' — ' + count);\nreturn [{ json: { text: lines.join('\\n'), count: recent.length, chatId: config.telegramChatId || '' } }];"
+      },
+      "id": "068e903d-8b03-5a9b-8f00-57dbb0a1a8bc",
+      "name": "Summarise the last 24h",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b41032dc-932f-5ec0-b643-0c5565be1b71",
+      "name": "Send digest",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        0
+      ],
+      "notes": "Connect your Telegram credential here.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Every morning at 07:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Failed executions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Failed executions": {
+      "main": [
+        [
+          {
+            "node": "Summarise the last 24h",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise the last 24h": {
+      "main": [
+        [
+          {
+            "node": "Send digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "description": "One message a day, and only when something failed: how many executions failed and which workflows. Silence means clean."
+  }
+}

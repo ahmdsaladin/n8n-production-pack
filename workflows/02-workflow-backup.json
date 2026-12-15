@@ -1,0 +1,172 @@
+{
+  "name": "02 · Nightly workflow backup to GitHub",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "243f51b5-01ab-5a40-b686-0024f48b0d7c",
+      "name": "Every night at 03:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "notes": "Nightly at 03:00. Set the instance URL, the private repo and the branch in the Config node, then connect both header credentials.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b495043a-cdb7-56ec-8943-373038cc5859",
+              "name": "baseUrl",
+              "value": "REPLACE_WITH_YOUR_N8N_URL",
+              "type": "string"
+            },
+            {
+              "id": "f9d920e5-0626-5ed8-90ed-1337e60c2cfe",
+              "name": "repo",
+              "value": "REPLACE_WITH_OWNER/PRIVATE-BACKUP-REPO",
+              "type": "string"
+            },
+            {
+              "id": "3c8b0522-d4ef-5cd0-9298-e1b727b117f3",
+              "name": "branch",
+              "value": "main",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7301d422-d451-5d33-9ccd-697834b15253",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "notes": "Set the instance base URL (no trailing slash), the private backup repo as owner/repo, and the branch. No environment variables needed.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.baseUrl }}/api/v1/workflows?limit=250",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "c99215d6-0f85-5150-8b35-f88d8cbb8c4a",
+      "name": "List workflows",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "notes": "Connect the n8n API header credential (X-N8N-API-KEY).",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the workflow list into one JSON file per workflow, then one commit.\nconst config = $('Config').first().json;\nconst items = $input.all();\nconst workflows = items.flatMap((i) => (i.json.data ? i.json.data : [i.json]));\nconst files = workflows.map((w) => {\n  const clean = { name: w.name, nodes: w.nodes, connections: w.connections, settings: w.settings || {}, staticData: w.staticData || null };\n  const body = JSON.stringify(clean, null, 2);\n  return {\n    path: 'workflows/' + String(w.name || 'untitled').replace(/[^a-zA-Z0-9._-]+/g, '-').toLowerCase() + '.json',\n    content: Buffer.from(body, 'utf8').toString('base64'),\n  };\n});\nconst stamp = new Date().toISOString().slice(0, 10);\nreturn files.map((f) => ({ json: { ...f, repo: config.repo, branch: config.branch || 'main', commitMessage: 'backup ' + stamp + ': ' + files.length + ' workflows' } }));"
+      },
+      "id": "9e25c6df-b84d-54bd-9854-2c0d363c6fa3",
+      "name": "One file per workflow",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/{{ $json.repo }}/contents/{{ $json.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: $json.commitMessage, content: $json.content, branch: $json.branch }) }}",
+        "options": {}
+      },
+      "id": "95662800-c991-5f8a-a28e-c787148ceffe",
+      "name": "Commit to GitHub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "notes": "Connect the GitHub header credential (Authorization: Bearer <token>), limited to the backup repo with Contents: read and write.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Every night at 03:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "List workflows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List workflows": {
+      "main": [
+        [
+          {
+            "node": "One file per workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One file per workflow": {
+      "main": [
+        [
+          {
+            "node": "Commit to GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "description": "Nightly backup of every workflow definition to a private GitHub repo: one file per workflow, one commit per night, so a bad edit is one git revert away."
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "name": "01 · Error alert",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "04ef32f1-54df-5622-8cb8-5f7d77e44a95",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "notes": "Attach as the Error Workflow of every production workflow. Create the Telegram credential first, then ACTIVATE this workflow: an inactive Error Workflow never fires.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "32d44aed-0724-5a0b-93af-60ccd2ad125f",
+              "name": "telegramChatId",
+              "value": "REPLACE_WITH_TELEGRAM_CHAT_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "006b8120-5414-5399-868d-cc70288f08fc",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "notes": "Set your Telegram chat id here. This node exists so the pack works without n8n environment variables, which are blocked on stock installs and impossible on n8n Cloud.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build one short, readable alert. Keep it under Telegram's 4096 characters.\nconst e = $json.execution || {};\nconst w = $json.workflow || {};\nconst last = e.error || {};\nconst node = last.node || {};\nconst chatId = $json.telegramChatId || '';\nconst lines = [\n  '🔴 ' + (w.name || 'workflow') + ' failed',\n  'node: ' + (node.name || 'unknown'),\n  'execution: ' + (e.id || 'n/a'),\n  'time: ' + new Date().toISOString(),\n  '',\n  (last.message || 'no message')\n];\nreturn [{ json: { text: lines.join('\\n').slice(0, 3900), chatId, workflow: w.name || '', node: node.name || '', executionId: e.id || null } }];"
+      },
+      "id": "739c7c63-1e97-586b-b79b-f22fc2a9af62",
+      "name": "Build alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "83d9af33-fb85-5b97-a0c9-a84c8f7f2e84",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        0
+      ],
+      "notes": "Connect your Telegram credential here. Until it exists, n8n will not let you activate this workflow.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Build alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build alert": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "description": "Error Workflow for every production workflow: reports workflow, failing node, execution id and message to Telegram. Configure the Config node, connect the Telegram credential, then activate."
+  }
+}
