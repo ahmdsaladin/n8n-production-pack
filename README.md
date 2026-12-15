@@ -1,6 +1,8 @@
 # n8n production pack
 
-Three workflows that make an n8n instance survivable. Not another dump of 2,000 JSON files: three things you set up once, that then keep quiet.
+[![ci](https://github.com/ahmdsaladin/n8n-production-pack/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmdsaladin/n8n-production-pack/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-MIT-1b1a17)](LICENSE) ![n8n](https://img.shields.io/badge/tested%20on-2.50.11-1b1a17)
+
+**Three workflows that make an n8n instance survivable.** Not another dump of 2,000 JSON files: three things you set up once, that then keep quiet.
 
 | File | What it does | When it speaks |
 | --- | --- | --- |
@@ -8,7 +10,15 @@ Three workflows that make an n8n instance survivable. Not another dump of 2,000 
 | `02-workflow-backup.json` | Every night at 03:00, exports every workflow definition and commits one file per workflow to a private GitHub repo. | Only when a commit lands, or when it breaks |
 | `03-daily-digest.json` | Every morning at 07:00, counts the failed executions of the last 24 hours and names the workflows. | Only when the day was not clean |
 
+[**See the graphs and the messages ->**](https://ahmdsaladin.github.io/n8n-production-pack/) · [Install](#install) · [What the tests check](#what-the-tests-actually-check)
+
 Silence is the success state. That is the whole design.
+
+![Error alert workflow](docs/img/01-error-alert.png)
+
+![Nightly backup workflow](docs/img/02-workflow-backup.png)
+
+![Daily digest workflow](docs/img/03-daily-digest.png)
 
 ## Why these three
 
